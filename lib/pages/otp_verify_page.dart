@@ -84,6 +84,14 @@ class _OtpVerifyPageState extends State<OtpVerifyPage> {
         verificationId: widget.verificationId,
       );
 
+      // Link this Firebase account to the worker's pre-existing Postgres
+      // row (created by an admin with a placeholder firebase_uid). Safe
+      // to call every login — no-ops if already linked. Must happen
+      // BEFORE /workers/me, since that route looks up the user by the
+      // real firebase_uid, which won't match yet on a worker's very
+      // first login until this runs.
+      await ApiClient.instance.post('/workers/link-account', tag: 'LINK_ACCOUNT');
+
       // Check whether this phone number has a real worker profile.
       // No /auth/sync call here — workers don't self-create accounts.
       final response = await ApiClient.instance.get('/workers/me', tag: 'OTP_VERIFY');
@@ -111,8 +119,10 @@ class _OtpVerifyPageState extends State<OtpVerifyPage> {
       _showError('Code has expired. Please request a new one.');
       _clearBoxes();
     } on ApiException catch (e) {
-      // 404 from /workers/me means: authenticated with Firebase fine, but
-      // no matching worker profile in Postgres — not registered as a worker.
+      // 404 here can come from either /workers/link-account (no matching
+      // phone number at all — never onboarded) or /workers/me (onboarded
+      // but somehow still unmatched, which shouldn't happen post-link but
+      // is handled the same way defensively either way).
       if (e.statusCode == 404) {
         if (!mounted) return;
         Navigator.of(context).pushAndRemoveUntil(

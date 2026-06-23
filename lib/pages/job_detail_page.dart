@@ -96,6 +96,24 @@ class _JobDetailPageState extends State<JobDetailPage> {
     }
   }
 
+  Future<void> _advanceStatus(String nextStatus) async {
+    setState(() => _isResponding = true);
+    try {
+      await ApiClient.instance.patch('/bookings/${widget.jobId}/advance', body: {'status': nextStatus});
+      await _loadJob(); // refresh in place — stay on this screen to show next action
+    } on ApiException catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message), backgroundColor: const Color(0xFFA32D2D)),
+      );
+    } catch (_) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Something went wrong.'), backgroundColor: Color(0xFFA32D2D)),
+      );
+    } finally {
+      if (mounted) setState(() => _isResponding = false);
+    }
+  }
+
   String _formatDateTime(String iso) {
     final dt = DateTime.parse(iso).toLocal();
     final months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -103,6 +121,24 @@ class _JobDetailPageState extends State<JobDetailPage> {
     final period = dt.hour >= 12 ? 'PM' : 'AM';
     final minute = dt.minute.toString().padLeft(2, '0');
     return '${months[dt.month - 1]} ${dt.day}, ${dt.year} · $hour:$minute $period';
+  }
+
+  String _nextStatusFor(String status) {
+    const transitions = {
+      'confirmed': 'on_the_way',
+      'on_the_way': 'in_progress',
+      'in_progress': 'completed',
+    };
+    return transitions[status] ?? status;
+  }
+
+  String _actionLabelFor(String status) {
+    const labels = {
+      'confirmed': "I'm on my way",
+      'on_the_way': 'Start job',
+      'in_progress': 'Mark as completed',
+    };
+    return labels[status] ?? 'Update status';
   }
 
   @override
@@ -243,6 +279,38 @@ class _JobDetailPageState extends State<JobDetailPage> {
                     ),
                   ),
                 ],
+              ),
+            ] else if (status == 'confirmed' || status == 'on_the_way' || status == 'in_progress') ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  onPressed: _isResponding ? null : () => _advanceStatus(_nextStatusFor(status)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF0F6E56),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    elevation: 0,
+                  ),
+                  child: _isResponding
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : Text(_actionLabelFor(status), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                ),
+              ),
+            ] else if (status == 'completed') ...[
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(color: const Color(0xFFEAF3DE), borderRadius: BorderRadius.circular(12)),
+                child: const Row(
+                  children: [
+                    Icon(Icons.check_circle_rounded, size: 18, color: Color(0xFF3B6D11)),
+                    SizedBox(width: 8),
+                    Text('Job completed', style: TextStyle(fontSize: 13.5, color: Color(0xFF3B6D11), fontWeight: FontWeight.w500)),
+                  ],
+                ),
               ),
             ],
           ],
