@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import '../core/services/auth/auth_service.dart';
 import '../core/services/auth/auth_exceptions.dart';
 import '../core/services/api/api_client.dart';
+import '../core/services/fcm/fcm_service.dart';
+import '../core/services/socket/socket_service.dart';
 import 'home_shell.dart';
 import 'not_registered_page.dart';
 
@@ -91,6 +93,9 @@ class _OtpVerifyPageState extends State<OtpVerifyPage> {
       // real firebase_uid, which won't match yet on a worker's very
       // first login until this runs.
       await ApiClient.instance.post('/workers/link-account', tag: 'LINK_ACCOUNT');
+
+      await FcmService.registerToken();
+      await SocketService.instance.connect();
 
       // Check whether this phone number has a real worker profile.
       // No /auth/sync call here — workers don't self-create accounts.
