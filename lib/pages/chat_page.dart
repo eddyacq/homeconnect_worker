@@ -47,7 +47,7 @@ class _ChatPageState extends State<ChatPage> {
     // Load message history
     try {
       final res = await ApiClient.instance
-          .get('/bookings/${widget.bookingId}/messages');
+          .get('/messages/${widget.bookingId}/messages');
       final history =
       (res['data'] as List).cast<Map<String, dynamic>>();
       debugPrint('[CHAT] Loaded ${history.length} messages for booking ${widget.bookingId}');
