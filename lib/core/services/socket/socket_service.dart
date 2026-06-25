@@ -13,6 +13,10 @@ class SocketService {
   IO.Socket? _socket;
   bool get isConnected => _socket?.connected == true;
 
+  void removeMessageListener() {
+    _socket?.off('message:new');
+  }
+
   Future<void> connect() async {
     if (isConnected) return;
 

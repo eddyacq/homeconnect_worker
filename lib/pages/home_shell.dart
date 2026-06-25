@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:homeconnectall/pages/tabs/messages_tab.dart';
 import 'tabs/jobs_tab.dart';
 import 'tabs/schedule_tab.dart';
 import 'tabs/profile_tab.dart';
@@ -19,6 +20,7 @@ class _HomeShellState extends State<HomeShell> {
   final List<Widget> _tabs = const [
     JobsTab(),
     ScheduleTab(),
+    MessagesTab(),
     ProfileTab(),
   ];
 
@@ -43,6 +45,7 @@ class _BottomNavBar extends StatelessWidget {
   static const _items = [
     (icon: Icons.work_outline_rounded, activeIcon: Icons.work_rounded, label: 'Jobs'),
     (icon: Icons.calendar_today_outlined, activeIcon: Icons.calendar_today_rounded, label: 'Schedule'),
+    (icon: Icons.chat_bubble_outline_rounded, activeIcon: Icons.chat_bubble_rounded, label: 'Messages'),
     (icon: Icons.person_outline_rounded, activeIcon: Icons.person_rounded, label: 'Profile'),
   ];
 
